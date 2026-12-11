@@ -8,7 +8,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 DATA = json.loads((ROOT / "docs/data/v-twelve-connectors.json").read_text(encoding="utf-8"))
 BUILD = json.loads((ROOT / "docs/data/installed-system.json").read_text(encoding="utf-8"))
-INDEX = (ROOT / "docs/index.html").read_text(encoding="utf-8")
+ENGINEERING = (ROOT / "docs/engineering.html").read_text(encoding="utf-8")
 UI = (ROOT / "docs/assets/v-twelve-map.js").read_text(encoding="utf-8")
 
 
@@ -39,17 +39,18 @@ class VTwelveConnectorTests(unittest.TestCase):
         labels = DATA["connectorLabeling"]
         self.assertEqual(labels["lineInput"]["channels"], list("ABCDEF"))
         self.assertEqual(labels["lineOutput"]["channels"], ["M", "N"])
-        self.assertIn("Pioneer TS-WX1220AH", labels["lineOutput"]["currentBuildState"])
+        self.assertIn("RESERVED / UNUSED", labels["lineOutput"]["currentBuildState"])
         controls = {item["label"]: item for item in labels["controlAndPower"]}
         for required in ["USB", "SCP", "CONTROL / STATUS", "OPTICAL INPUT", "REM. OUT", "GND", "POWER REM", "+12V"]:
             self.assertIn(required, controls)
         self.assertEqual(controls["SCP"]["currentBuildUse"], "DIRECTOR for SCP")
+        self.assertIn("no external subwoofer amplifier", controls["REM. OUT"]["currentBuildState"])
 
     def test_current_build_input_plan_maps_seven_pp_tes_channels_to_a_through_g(self) -> None:
         plan = DATA["currentBuildTerminalPlan"]
         inputs = {item["channel"]: item for item in plan["highlevelInputs"]}
-        self.assertEqual(inputs["A"]["harnessLabel"], "Front Low Left")
-        self.assertEqual(inputs["B"]["harnessLabel"], "Front Low Right")
+        self.assertEqual(inputs["A"]["harnessLabel"], "Front Low/TW Left")
+        self.assertEqual(inputs["B"]["harnessLabel"], "Front Low/TW Right")
         self.assertEqual(inputs["C"]["harnessLabel"], "Front Left")
         self.assertEqual(inputs["D"]["harnessLabel"], "Center")
         self.assertEqual(inputs["E"]["harnessLabel"], "Front Right")
@@ -58,7 +59,7 @@ class VTwelveConnectorTests(unittest.TestCase):
         for channel in "HIJKL":
             self.assertEqual(inputs[channel]["state"], "SPARE")
 
-    def test_output_plan_preserves_direct_channels_and_derives_tweeters(self) -> None:
+    def test_output_plan_preserves_direct_channels_derives_tweeters_and_drives_subs(self) -> None:
         outputs = {item["channel"]: item for item in DATA["currentBuildTerminalPlan"]["speakerOutputs"]}
         self.assertEqual(outputs["A"]["target"], "SPK01")
         self.assertEqual(outputs["B"]["target"], "SPK02")
@@ -68,45 +69,56 @@ class VTwelveConnectorTests(unittest.TestCase):
         self.assertEqual(outputs["F"]["target"], "SPK10")
         self.assertEqual(outputs["G"]["target"], "SPK11")
         self.assertEqual(outputs["H"]["target"], "SPK03")
-        self.assertIn("HIGHLEVEL C", outputs["H"]["source"])
+        self.assertIn("VCP Front L Full", outputs["H"]["source"])
         self.assertEqual(outputs["I"]["target"], "SPK04")
-        self.assertIn("HIGHLEVEL E", outputs["I"]["source"])
-        for channel in "JKL":
-            self.assertIsNone(outputs[channel]["target"])
-            self.assertEqual(outputs[channel]["state"], "SPARE")
+        self.assertIn("VCP Front R Full", outputs["I"]["source"])
+        self.assertEqual(outputs["J"]["target"], "SUB01")
+        self.assertEqual(outputs["K"]["target"], "SUB02")
+        self.assertIn("2 OHM NOMINAL WORKING BASIS", outputs["J"]["state"])
+        self.assertIn("2 OHM NOMINAL WORKING BASIS", outputs["K"]["state"])
+        self.assertIsNone(outputs["L"]["target"])
+        self.assertEqual(outputs["L"]["state"], "SPARE")
 
-    def test_pioneer_subs_use_processed_line_outputs_not_speaker_outputs(self) -> None:
-        plan = DATA["currentBuildTerminalPlan"]
-        line_outputs = {item["channel"]: item for item in plan["lineOutputs"]}
-        self.assertEqual(set(line_outputs), {"M", "N"})
-        for channel in "MN":
-            self.assertIn("Pioneer TS-WX1220AH", line_outputs[channel]["target"])
-            self.assertIn("NOT A SPEAKER OUTPUT", line_outputs[channel]["state"])
-        amplified_targets = {item["target"] for item in plan["speakerOutputs"] if item["target"]}
-        self.assertNotIn("SUB01", amplified_targets)
-        self.assertNotIn("SUB02", amplified_targets)
+    def test_european_pioneer_working_basis_and_single_amplifier_architecture(self) -> None:
+        donor = BUILD["pioneerDonorSystem"]
+        self.assertEqual(donor["model"], "Pioneer TS-WX1220AH")
+        self.assertEqual(donor["europeanImpedance"], "2 ohm")
+        self.assertIn("1000 W", donor["europeanNominalInputPower"])
+        self.assertIn("TS-WX1210AH", donor["singleDriverSibling"])
+        self.assertIn("2 ohm", donor["singleDriverSibling"])
         for sub in BUILD["subwooferSubsystem"]:
             self.assertEqual(sub["donorSystem"], "Pioneer TS-WX1220AH")
-            self.assertEqual(sub["publishedNominalImpedance"], "0.6 ohm single")
-            self.assertIn("DO NOT CONNECT DIRECTLY", sub["amplifierRule"])
+            self.assertIn("2 ohm EU working basis", sub["publishedNominalImpedance"])
+            self.assertIn("DIRECT V TWELVE OUTPUT", sub["amplifierRule"])
+        line_outputs = {item["channel"]: item for item in DATA["currentBuildTerminalPlan"]["lineOutputs"]}
+        self.assertEqual(set(line_outputs), {"M", "N"})
+        self.assertTrue(all(item["state"] == "RESERVED / UNUSED" for item in line_outputs.values()))
+        self.assertNotIn("external/original Pioneer", json.dumps(DATA))
+        self.assertNotIn("0.6", json.dumps(DATA) + json.dumps(BUILD))
 
     def test_plan_separates_verified_sop9_source_from_proposed_amplifier_assignment(self) -> None:
         plan = DATA["currentBuildTerminalPlan"]
         self.assertIn("PROPOSED", plan["status"])
-        self.assertIn("SOP9 SOURCE MAP VERIFIED", plan["status"])
-        self.assertIn("M141318", plan["status"])
-        self.assertIn("are verified", plan["verificationBoundary"])
+        self.assertIn("TESLA OEM SOURCE NETS DOCUMENTED", plan["status"])
+        self.assertIn("HARNESS CONTINUITY", plan["status"])
+        self.assertIn("have NOT been metered", plan["verificationBoundary"])
+        self.assertTrue(plan["virtualRoutingRequired"])
+        self.assertIn("virtual Subwoofer 1(K)", plan["subwooferRemoteRule"])
+        self.assertIn("2 ohm minimum", plan["speakerOutputMinimumImpedance"])
+        self.assertIn("MUTED/DISCONNECTED", {x["channel"]: x for x in plan["speakerOutputs"]}["H"]["state"])
         self.assertIn("installation-plan decisions", UI)
         self.assertIn("Factory connector labels", UI)
 
-    def test_workspace_loads_v_twelve_assets(self) -> None:
-        self.assertIn('assets/v-twelve-map.css', INDEX)
-        self.assertIn('assets/v-twelve-map.js', INDEX)
+    def test_workspace_loads_v_twelve_assets_on_engineering_page(self) -> None:
+        self.assertIn('assets/v-twelve-map.css', ENGINEERING)
+        self.assertIn('assets/v-twelve-map.js', ENGINEERING)
         self.assertIn("HIGHLEVEL INPUT", UI)
         self.assertIn("OUTPUT CHANNELS", UI)
         self.assertIn("LINE OUTPUT", UI)
         self.assertIn("DIRECTOR for SCP", UI)
-        self.assertIn("0.6 Ω", UI)
+        self.assertIn("2 Ω", UI)
+        self.assertIn("outputs J and K", UI)
+        self.assertNotIn("0.6 Ω", UI)
 
 
 if __name__ == "__main__":
