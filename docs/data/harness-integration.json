@@ -12,8 +12,8 @@
     "V TWELVE polarity names are from official HELIX amp faceplate/manual, not viewpoint inferred from photographs."
   ],
   "directionSemantics": {
-    "IN": "Tesla OEM speaker-level source -> HELIX V TWELVE DSP MK2 HIGHLEVEL INPUT",
-    "OUT": "HELIX V TWELVE DSP MK2 amplified OUTPUT CHANNEL -> vehicle-side speaker return"
+    "IN": "Tesla OEM speaker-level source -> HELIX V TWELVE DSP MK2 highlevel input",
+    "OUT": "HELIX V TWELVE DSP MK2 amplified speaker output channel -> vehicle-side speaker return"
   },
   "labelingRule": {
     "summary": "Use the newly photographed Bünde Highland lead sleeves, not the old Ryzen 1.7B repin workflow. Physical cavity placement on the replacement plugs is NOT verified by the photos.",

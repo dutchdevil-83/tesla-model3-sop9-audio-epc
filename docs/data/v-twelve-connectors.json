@@ -240,7 +240,7 @@
   },
   "currentBuildTerminalPlan": {
     "status": "PROPOSED HIGHLAND REPLACEMENT PLAN - TESLA OEM SOURCE NETS DOCUMENTED; HARNESS CONTINUITY / SPEAKER LOAD / VCP REQUIRED BEFORE POWER",
-    "verificationBoundary": "SOP9 OEM nets in repository are documented. Replacement plug contacts, actual current faulty Ryzen connections and tweeter electrical topology have NOT been metered; this plan is uncommissioned.",
+    "verificationBoundary": "SOP9 OEM source nets are verified from the repository electrical reference. Replacement plug contacts, actual current faulty Ryzen connections and tweeter electrical topology have NOT been metered; this plan is uncommissioned.",
     "designRule": "Highlevel A-G are seven photographed replacement channels. H/I outputs MUST remain muted/unconnected until independent tweeter isolation is proved; J/K are proposed separate Pioneer woofer outputs pending load and cable validation. Enable VCP and route virtual Subwoofer 1/2 to physical J/K if DIRECTOR should control both.",
     "highlevelInputs": [
       {
