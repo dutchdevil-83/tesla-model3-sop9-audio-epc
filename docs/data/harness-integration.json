@@ -12,7 +12,7 @@
     "V TWELVE polarity names are from official HELIX amp faceplate/manual, not viewpoint inferred from photographs."
   ],
   "directionSemantics": {
-    "IN": "Tesla OEM speaker-level source -> HELIX V TWELVE DSP MK2 highlevel input",
+    "IN": "Tesla OEM speaker-level source -> HELIX V TWELVE DSP MK2 highlevel input (high-level input)",
     "OUT": "HELIX V TWELVE DSP MK2 amplified speaker output channel -> vehicle-side speaker return"
   },
   "labelingRule": {
