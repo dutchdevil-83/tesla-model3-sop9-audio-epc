@@ -46,6 +46,10 @@ jobs:
           grep -q 'function renderConnector' "$html"
           grep -q 'function renderSuppliers' "$html"
 
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '26.15.1'
+
       - name: Check published workspace JavaScript syntax
         shell: bash
         run: |
